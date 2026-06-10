@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas Tarefas Gamificadas</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:linear-gradient(135deg,#171727,#0f0f18);
+    color:white;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:800px;
+}
+
+h1{
+    text-align:center;
+    color:#00ffcc;
+    margin-bottom:20px;
+}
+
+.painel{
+    background:#222238;
+    padding:20px;
+    border-radius:20px;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+input{
+    flex: 1;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    background: #1c1c2e;
+    color: white;
+}
+
+input:focus {
+    outline: 2px solid #00ffcc;
+}
+
+.btn-add{
+    width:100px;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#00ffcc;
+    font-weight:bold;
+    cursor:pointer;
+    transition: transform 0.2s;
+}
+
+.btn-add:hover {
+    transform: scale(1.05);
+}
+
+.barra{
+    height:24px;
+    background:#333;
+    border-radius:20px;
+    overflow:hidden;
+    margin:15px 0;
+}
+
+#xpBar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#00ffcc,#00ff66);
+    transition:0.5s;
+}
+
+ul{
+    list-style:none;
+    margin-top:20px;
+}
+
+li{
+    background:#2d2d48;
+    margin-bottom:10px;
+    padding:14px;
+    border-radius:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    animation:entrar .4s;
+}
+
+.btn-check {
+    background: #00ffcc;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+@keyframes entrar{
+    from{
+        opacity:0;
+        transform:translateY(-20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.sumindo{
+    animation:sumir .6s forwards;
+}
+
+@keyframes sumir{
+    0%{
+        transform:scale(1);
+        opacity:1;
+    }
+    50%{
+        transform:scale(1.1);
+        background:#00ff88;
+        color:black;
+    }
+    100%{
+        transform:scale(0);
+        opacity:0;
+    }
+}
+
+#efeito{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:50px;
+    pointer-events:none;
+    opacity:0;
+}
+
+.explodir{
+    animation:explodir 1s;
+}
+
+@keyframes explodir{
+    0%{
+        opacity:1;
+        transform:translate(-50%,-50%) scale(0.5);
+    }
+    50%{
+        transform:translate(-50%,-50%) scale(2);
+    }
+    100%{
+        opacity:0;
+        transform:translate(-50%,-50%) scale(3);
+    }
+}
+
+.msg{
+    text-align:center;
+    color:#00ffcc;
+    margin-top:10px;
+    min-height:25px;
+}
+
+@media(max-width:600px){
+    .input-group {
+        flex-direction: column;
+    }
+    .btn-add {
+        width: 100%;
+    }
+    li{
+        flex-direction:column;
+        gap:10px;
+        text-align: center;
+    }
+    .btn-check {
+        width: 100%;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>✨ tasks</h1>
+
+<div class="painel">
+
+<h2>Nível <span id="nivel">1</span></h2>
+
+<div class="barra">
+<div id="xpBar"></div>
+</div>
+
+<p>XP: <span id="xp">0</span> / <span id="xpMax">100</span></p>
+
+<br>
+
+<div class="input-group">
+    <input id="tarefa" placeholder="Digite uma tarefa" onkeydown="verificarEnter(event)">
+    <button class="btn-add" onclick="adicionar()">Adicionar</button>
+</div>
+
+<div class="msg" id="msg"></div>
+
+<ul id="lista"></ul>
+
+</div>
+
+</div>
+
+<div id="efeito">🎉</div>
+
+<script>
+// Carrega os dados salvos ou inicia do zero se não existirem
+let tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+let xp = Number(localStorage.getItem("xp")) || 0;
+let nivel = Number(localStorage.getItem("nivel")) || 1;
+
+const mensagens = [
+"Excelente!",
+"Continue assim!",
+"Mais XP conquistado!",
+"Produtividade máxima!",
+"Missão cumprida!"
+];
+
+function salvar(){
+    localStorage.setItem("tarefas", JSON.stringify(tarefas));
+    localStorage.setItem("xp", xp);
+    localStorage.setItem("nivel", nivel);
+}
+
+function atualizar(){
+    let xpNecessario = nivel * 100;
+
+    // Lógica para subir de nível
+    while(xp >= xpNecessario){
+        xp -= xpNecessario;
+        nivel++;
+        xpNecessario = nivel * 100;
+        alert("🎊 Você subiu para o nível " + nivel);
+    }
+
+    // Atualiza a interface visual
+    document.getElementById("nivel").textContent = nivel;
+    document.getElementById("xp").textContent = xp;
+    document.getElementById("xpMax").textContent = xpNecessario;
+
+    // Calcula a porcentagem da barra de XP
+    const porcentagem = (xp / xpNecessario) * 100;
+    document.getElementById("xpBar").style.width = porcentagem + "%";
+}
+
+function render(){
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    tarefas.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+            <span>${t}</span>
+            <button class="btn-check" onclick="concluir(${i}, this)">✔</button>
+        `;
+        lista.appendChild(li);
+    });
+
+    atualizar();
+}
+
+function adicionar(){
+    const campo = document.getElementById("tarefa");
+
+    if(!campo.value.trim()) return;
+
+    tarefas.push(campo.value);
+    campo.value = "";
+
+    salvar(); // Salva logo após adicionar
+    render();
+}
+
+function verificarEnter(event) {
+    if (event.key === "Enter") {
+        adicionar();
+    }
+}
+
+function concluir(i, botao){
+    const item = botao.parentElement;
+    item.classList.add("sumindo");
+
+    const efeito = document.getElementById("efeito");
+    efeito.classList.add("explodir");
+
+    setTimeout(() => {
+        efeito.classList.remove("explodir");
+    }, 1000);
+
+    document.getElementById("msg").textContent = mensagens[Math.floor(Math.random() * mensagens.length)];
+
+    setTimeout(() => {
+        tarefas.splice(i, 1);
+        xp += 25;
+
+        salvar(); // Salva logo após ganhar o XP e remover a tarefa
+        render();
+    }, 550);
+}
+
+// Renderização inicial ao abrir a página
+render();
+</script>
+
+</body>
+</html>
